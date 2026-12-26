@@ -5,9 +5,9 @@ There are four ways to run barra2-dl. All of them use the same downloads, cache 
 | Way | Use it when |
 |---|---|
 | [Notebook GUI](#notebook-gui) | You want to choose sites and nodes on a map, without writing code |
-| [Project toml file](#project-toml-file) | You have one or more sites to download with the same settings, or want a run you can repeat |
+| [Project toml file](#project-toml-file) | You have one or more sites to download with the same settings, or want a run you can repeat. From Python it can also return the [data in memory](#data-in-memory) |
 | [Command line](#command-line) | You want to run a project file or one point from a terminal, a scheduled job or another program |
-| [Step by step in Python](#step-by-step-in-python) | You want your own list of variables, or the data in pandas or xarray |
+| [Step by step in Python](#step-by-step-in-python) | You want your own list of variables, or control over each step |
 
 A run covers the AUS-11 (BARRA-R2) or AUST-04 (BARRA-C2) domain at `1hr` or, on AUST-04, `20min`. See
 [BARRA2 data](barra2-data.md) for what each holds and the known problems in the data. For installing barra2-dl, see
@@ -150,6 +150,9 @@ carry on. The exit code tells a calling program what happened:
 | 2 | The command or the project is invalid; nothing was run |
 | 3 | No site failed, but some files are missing |
 | 130 | Cancelled with Ctrl-C |
+
+The command always writes files; `--json` lists their paths under `outputs`. To get the data itself in Python, without an
+output file, use [`fetch_site`](#data-in-memory).
 
 ## Step by step in Python
 
