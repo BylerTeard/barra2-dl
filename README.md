@@ -186,8 +186,9 @@ barra2-dl point --lat -23.55 --lon 133.40 --start 2023-01-01 --end 2023-03-31 --
 
 The [command-line guide](https://open-renewables.github.io/barra2-dl/how-to-use/#command-line) covers its options.
 
-A project downloads a preset. To choose your own variables, or work with the data in pandas or xarray, call the steps
-yourself: see the [how-to guide](https://open-renewables.github.io/barra2-dl/how-to-use/#step-by-step-in-python).
+A project downloads a preset. To get a site's data in pandas or xarray instead of a file, use
+[`fetch_site`](https://open-renewables.github.io/barra2-dl/how-to-use/#data-in-memory). To choose your own variables, call
+the steps yourself: see the [how-to guide](https://open-renewables.github.io/barra2-dl/how-to-use/#step-by-step-in-python).
 Runnable examples, as scripts and Jupyter notebooks, are in
 [`scripts/`](https://github.com/open-renewables/barra2-dl/tree/main/scripts), and every project-file key is in the
 [project-file reference](https://open-renewables.github.io/barra2-dl/project-file/).
