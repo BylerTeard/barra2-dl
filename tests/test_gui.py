@@ -8,6 +8,7 @@ import csv
 import json
 import os
 import shutil
+import threading
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -122,6 +123,27 @@ def test_build_app_again_stops_the_first_apps_timer(monkeypatch: pytest.MonkeyPa
     assert first.stop_timer.is_set()
     assert not second.stop_timer.is_set()
     second.close()
+
+
+def test_close_waits_for_the_timer_to_finish_reading_the_cache(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """No thread is left opening cached files after close, which can crash Python if it exits meanwhile."""
+    reading, finished = threading.Event(), threading.Event()
+
+    def slow_summary(_app: Any) -> str:
+        if threading.current_thread() is not threading.main_thread():
+            reading.set()
+            time.sleep(0.3)
+            finished.set()
+        return 'a plan'
+
+    fake_ncss.install(monkeypatch)
+    monkeypatch.setattr(gui, '_plan_summary', slow_summary)
+    app = gui.build_app(tmp_path, plan_refresh=0.01)
+    assert reading.wait(10)
+
+    app.close()
+
+    assert finished.is_set()
 
 
 # endregion
