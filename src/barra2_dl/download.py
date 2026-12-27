@@ -438,8 +438,7 @@ def list_variables(
         domain (str | None): BARRA2 domain, a key of BARRA2_DOMAINS. Default all domains.
         freq (str | None): A frequency in BARRA2_FREQS, or 'fx' for the fixed fields. Default all of them.
         search (str | None): Plain text to find in the variable name or long name, ignoring case. Default no filter.
-        preset (str | None): A key of BARRA2_PRESETS, to list only its variables. The variable of 'site' is a fixed
-            field, listed under the freq 'fx'. Default no filter.
+        preset (str | None): A key of BARRA2_PRESETS, to list only its variables. Default no filter.
 
     Returns:
         pd.DataFrame: A new frame with columns domain, freq, var, units, cell_methods and long_name. It has no rows

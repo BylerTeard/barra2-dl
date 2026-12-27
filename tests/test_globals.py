@@ -182,17 +182,10 @@ def test_preset_default_is_wind_density() -> None:
 
 
 @pytest.mark.parametrize('domain', BARRA2_DOMAINS)
-@pytest.mark.parametrize('preset', [name for name in BARRA2_PRESETS if name != 'site'])
+@pytest.mark.parametrize('preset', BARRA2_PRESETS)
 def test_presets_available_at_1hr(preset: str, domain: str) -> None:
-    """Every time-series preset is available at 1hr on both domains."""
+    """Every preset is available at 1hr on both domains, so each has a time series and none is only fixed fields."""
     assert set(BARRA2_PRESETS[preset]) <= BARRA2_VARS[(domain, '1hr')]
-
-
-@pytest.mark.parametrize('domain', BARRA2_DOMAINS)
-def test_site_preset_is_fixed_fields(domain: str) -> None:
-    """The site preset holds only fixed fields, and not orog, which every download already gets."""
-    assert set(BARRA2_PRESETS['site']) <= BARRA2_VARS[(domain, BARRA2_FIXED_FREQ)]
-    assert not set(BARRA2_PRESETS['site']) & set(BARRA2_FIXED_VARS_AUTO)
 
 
 def test_presets_have_no_repeats() -> None:

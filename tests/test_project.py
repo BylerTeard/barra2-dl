@@ -315,6 +315,7 @@ def test_project_from_dict_settings_must_be_a_table() -> None:
         ({'domain': 'MERRA', 'freq': '1hr'}, {}, 'domain'),
         ({'domain': 'AUST-04', 'freq': '20min', 'preset': 'wind+density'}, {}, 'preset'),
         ({'preset': 'nonsense'}, {}, 'preset'),
+        ({'preset': 'site'}, {}, 'preset'),  # removed after 0.8.0: it had no time series
         ({'node_selection': 'area'}, {}, 'node_selection'),
         ({'node_selection': 'nearest'}, {'node_selection': 'sideways'}, 'node_selection'),
         ({'format': 'xlsx'}, {}, 'format'),

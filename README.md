@@ -63,7 +63,7 @@ https://opus.nci.org.au/pages/viewpage.action?pageId=264241166
 - **Four ways to run it:** a notebook GUI with a map, a project file listing your sites, a `barra2-dl` command, or Python
   functions for each step
 - **Presets:** `wind`, `wind+density` (the default: winds plus pressure, temperature and humidity for air density),
-  `wind+stability`, `extremes`, `environment` and `site`. `download.list_variables` lists, searches and exports the
+  `wind+stability`, `extremes` and `environment`. `download.list_variables` lists, searches and exports the
   variables, and a mistyped name is refused with close matches before anything is downloaded
 - **Choice of nodes:** the nearest grid node, an inverse-distance average of the four around the site, nodes you choose,
   or every node in a box or under a site boundary read from GeoJSON or KML
