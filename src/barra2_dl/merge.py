@@ -32,6 +32,7 @@ logger = logging.getLogger(__name__)
 logger.addHandler(logging.NullHandler())
 
 __all__ = [
+    'CsvWriteError',
     'dataset_to_frames',
     'merge_csvs_to_df',
     'merge_netcdf_to_dataset',
@@ -68,6 +69,23 @@ _REFERENCES = 'http://www.bom.gov.au/research/publications/researchreports/BRR-0
 # How close, in degrees, a chosen node's latitude and longitude must be to a node of the grid to name it. Far below the
 # smallest spacing (0.04), so no two nodes are confused, and enough to forgive a value rounded by hand.
 _NODE_TOLERANCE = 1e-4
+# endregion
+
+
+# region Errors
+class CsvWriteError(OSError):
+    """One of the csv files of a Dataset can't be written; the files before it were.
+
+    Attributes:
+        written (list[Path]): The files that were written, in full.
+    """
+
+    def __init__(self, written: list[Path], reason: OSError) -> None:
+        """Take the message of the original error, which names the file."""
+        self.written = written
+        super().__init__(str(reason))
+
+
 # endregion
 
 
@@ -379,14 +397,18 @@ def write_csv(ds: xr.Dataset, folder: str | Path, prefix: str, *, header: bool =
 
     Raises:
         ValueError: If the Dataset is an area, which is a grid and doesn't fit csv.
+        CsvWriteError: If a file can't be written, for example because another program has it open.
     """
     frames = dataset_to_frames(ds)
     time = pd.DatetimeIndex(ds['time'].to_numpy())
     dates = f'{time.min().strftime("%Y%m%d")}_{time.max().strftime("%Y%m%d")}'
-    paths = []
+    paths: list[Path] = []
     for name, frame in frames.items():
         path = Path(folder) / f'{prefix}_{ds.attrs["domain"]}_{ds.attrs["freq"]}_{name}_{dates}.csv'
-        _write_frame(path, frame, _csv_header(ds, name) if header else None)
+        try:
+            _write_frame(path, frame, _csv_header(ds, name) if header else None)
+        except OSError as error:
+            raise CsvWriteError(paths, error) from error
         paths.append(path)
     return paths
 
