@@ -7,7 +7,6 @@ import math
 import re
 import threading
 import tomllib
-from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime
@@ -377,8 +376,8 @@ def project_from_dict(data: Mapping[str, Any], base_dir: str | Path = '.') -> Pr
     ]
     if len(sites) != len(site_data):
         problems.append(Problem(None, 'site', 'Every site must be a table.'))
-    name_counts = Counter(site.name.casefold() for site in sites)
-    for name in sorted({site.name for site in sites if name_counts[site.name.casefold()] > 1}):
+    names = [site.name.casefold() for site in sites]
+    for name in sorted({site.name for site in sites if names.count(site.name.casefold()) > 1}):
         problems.append(Problem(name, 'name', 'Site names must be unique ignoring case. They are filename prefixes.'))
     # a faulty project-wide setting is reported once, not once for every site that inherits it
     inherited = _value_problems(settings)
