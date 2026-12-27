@@ -532,12 +532,12 @@ def test_point_data_urlfilenames_orog_once_per_node() -> None:
 
 
 def test_point_data_urlfilenames_sftlf_only_on_request() -> None:
-    """The land fraction sftlf is downloaded once, with the site preset, and never without it."""
+    """The land fraction sftlf is downloaded once, when asked for by name, and never otherwise."""
     without = barra2_dl.download.point_data_urlfilenames(
         BARRA2_URL, ['ua50m'], -23.5, 133.4, '2023-01-01', '2023-01-31', 'demo'
     )
     with_site = barra2_dl.download.point_data_urlfilenames(
-        BARRA2_URL, ['ua50m', *BARRA2_PRESETS['site']], -23.5, 133.4, '2023-01-01', '2023-01-31', 'demo'
+        BARRA2_URL, ['ua50m', 'sftlf'], -23.5, 133.4, '2023-01-01', '2023-01-31', 'demo'
     )
 
     assert not any('sftlf' in name for _, name in without)
@@ -1021,10 +1021,10 @@ def test_list_variables_preset_lists_only_what_is_available() -> None:
     assert set(BARRA2_PRESETS['wind+density']) - set(table['var']) == {'ps', 'hurs'}
 
 
-def test_list_variables_preset_of_a_fixed_field() -> None:
-    """The site preset is a fixed field, so it is under fx and not 1hr."""
-    assert barra2_dl.download.list_variables('AUS-11', 'fx', preset='site')['var'].tolist() == ['sftlf']
-    assert barra2_dl.download.list_variables('AUS-11', '1hr', preset='site').empty
+def test_list_variables_fixed_field_is_under_fx() -> None:
+    """The land fraction is a fixed field, so it is under fx and not 1hr."""
+    assert barra2_dl.download.list_variables('AUS-11', 'fx', search='sftlf')['var'].tolist() == ['sftlf']
+    assert barra2_dl.download.list_variables('AUS-11', '1hr', search='sftlf').empty
 
 
 def test_list_variables_unknown_preset() -> None:

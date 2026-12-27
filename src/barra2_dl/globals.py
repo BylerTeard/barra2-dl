@@ -119,7 +119,6 @@ BARRA2_PRESETS = {
     'wind+stability': _WIND + _DENSITY + ['zmla', 'hfss'],
     'extremes': ['sfcWindmax', 'wsgsmax'],
     'environment': ['pr', 'rsds', 'hurs', 'tas'],
-    'site': ['sftlf'],
 }
 """Named lists of variables for wind energy assessment. All are available at 1hr on both domains.
 
@@ -128,7 +127,6 @@ BARRA2_PRESETS = {
 - `wind+stability`: `wind+density` with boundary layer height and sensible heat flux.
 - `extremes`: maximum wind speed and wind gust.
 - `environment`: precipitation, solar radiation, humidity and temperature.
-- `site`: land fraction, a fixed field.
 
 Get the list for a domain and frequency with `preset_variables`, which checks that it is available there.
 """
