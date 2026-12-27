@@ -173,15 +173,21 @@ class GuiApp:
     markers: list[Any] = field(default_factory=list)
     node_layers: list[Any] = field(default_factory=list)
     worker: threading.Thread | None = None
+    timer: threading.Thread | None = None
     stop_timer: threading.Event = field(default_factory=threading.Event)
 
     def show(self) -> Any:
         """Return the form and the map; as the last line of a cell, the notebook displays them."""
         return self.layout
 
-    def close(self) -> None:
-        """Stop the timer that watches the cache folder."""
+    def close(self, timeout: float = 60.0) -> None:
+        """Stop the timer that watches the cache folder, and wait for it to finish any files it is reading.
+
+        If Python exits while the timer has a netCDF file open, it can crash.
+        """
         self.stop_timer.set()
+        if self.timer is not None:
+            self.timer.join(timeout)
 
     def wait(self, timeout: float = 60.0) -> None:
         """Wait for the run in progress, if any, to finish."""
@@ -285,7 +291,8 @@ def build_app(folder: str | Path | None = None, *, plan_refresh: float = PLAN_RE
     while _running:
         _running.pop().close()
     _running.append(app)
-    threading.Thread(target=_keep_plan_current, args=(app,), daemon=True).start()
+    app.timer = threading.Thread(target=_keep_plan_current, args=(app,), daemon=True)
+    app.timer.start()
     _refresh(app)
     return app
 
