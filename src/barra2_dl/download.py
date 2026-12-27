@@ -925,11 +925,21 @@ def _fetch(
     timeout: float,
     retries: int,
 ) -> FileResult:
-    """Download one file unless the run was cancelled, in which case say so without a request."""
+    """Download one file unless the run was cancelled, in which case say so without a request.
+
+    A file that can't be saved is a failed result, so it doesn't stop the rest; a missing folder is still raised.
+    """
     url, filename = urlfilename
     if cancel is not None and cancel.is_set():
         return FileResult(filename, 'cancelled')
-    return _download_file(url, filename, folder_path, session=session(), timeout=timeout, retries=retries)
+    try:
+        return _download_file(url, filename, folder_path, session=session(), timeout=timeout, retries=retries)
+    except FileNotFoundError:
+        raise
+    except OSError as error:  # a full disk or a locked file, which another request won't fix
+        reason = f'Could not save the file. {type(error).__name__}: {error}'
+    logger.error(f'<{filename}> {reason}')
+    return FileResult(filename, 'failed', error=reason)
 
 
 def _collect(results: Iterable[FileResult], total: int, progress: ProgressCallback | None) -> list[FileResult]:
@@ -971,6 +981,7 @@ def _download_file(
 
     Raises:
         FileNotFoundError: If folder does not exist.
+        OSError: If the file can't be written. _fetch turns it into a failed result.
     """
     folder = Path(folder_path)
     folder_file = folder / file_name

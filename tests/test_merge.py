@@ -14,6 +14,7 @@ from barra2_dl.convert import convert_units, convert_wind_components
 from barra2_dl.globals import BARRA2_INDEX
 from barra2_dl.mapping import LatLonPoint, Polygon, distance_km, read_polygon
 from barra2_dl.merge import (
+    CsvWriteError,
     _csv_header,
     _merge_suffix_columns,
     _split_height,
@@ -1362,6 +1363,20 @@ def test_write_csv_names_files_by_frame_and_dates(tmp_path: Path) -> None:
         f'site_AUS-11_1hr_{name}_20230101_20230103.csv' for name in ('average4', 'node1', 'node2', 'node3', 'node4')
     ]
     assert all(path.exists() and path.parent == tmp_path for path in paths)
+
+
+def test_write_csv_a_file_that_cannot_be_written_raises_with_those_that_were(tmp_path: Path) -> None:
+    """The error names the file, is an OSError as before, and lists the files already written."""
+    ds = _average_with_orog()
+    paths = write_csv(ds, tmp_path, 'site')
+    paths[1].unlink()
+    paths[1].mkdir()  # a folder in its place can't be opened for writing
+
+    with pytest.raises(OSError, match=paths[1].name) as error:
+        write_csv(ds, tmp_path, 'site')
+
+    assert isinstance(error.value, CsvWriteError)
+    assert error.value.written == paths[:1]
 
 
 @pytest.mark.parametrize('dataset', [_nearest, _average_with_orog], ids=['nearest', 'average4'])

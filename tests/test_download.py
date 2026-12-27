@@ -1357,6 +1357,25 @@ def test_resolve_variable_versions_and_inventory_changes_pass_the_timeout(monkey
 # endregion
 
 
+# region a file that can't be saved
+@pytest.mark.parametrize('function', ['download_serial', 'download_multithread'])
+def test_download_a_file_that_cannot_be_saved_does_not_stop_the_rest(
+    function: str, fake_get: list[str], sleeps: list[float], tmp_path: Path
+) -> None:
+    """A write error is a failed result, not retried because another request won't fix it; the next file is saved."""
+    (tmp_path / 'a.csv.part').mkdir()
+    pairs = [('https://example.test/a', 'a.csv'), ('https://example.test/b', 'b.csv')]
+
+    results = getattr(barra2_dl.download, function)(pairs, tmp_path)
+
+    assert [result.status for result in results] == ['failed', 'downloaded']
+    assert 'Could not save the file' in str(results[0].error)
+    assert sleeps == []
+
+
+# endregion
+
+
 # region download_multithread
 @live_network
 @pytest.mark.parametrize(('domain', 'freq'), DOMAIN_FREQS)

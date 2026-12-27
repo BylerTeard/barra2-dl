@@ -202,6 +202,29 @@ def test_main_missing_project_file_exits_2(capsys: pytest.CaptureFixture[str], t
     assert 'none.toml' in capsys.readouterr().err
 
 
+def test_main_a_site_that_fails_does_not_stop_the_next(
+    project: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An unexpected error in the first site is reported beside the result of the second, and the exit code is 1."""
+    install(monkeypatch)
+    merge = barra2_dl.project.merge_netcdf_to_dataset
+    calls: list[int] = []
+
+    def broken_once(*args: Any, **kwargs: Any) -> Any:
+        calls.append(1)
+        if len(calls) == 1:
+            raise IndexError('out of range')
+        return merge(*args, **kwargs)
+
+    monkeypatch.setattr(barra2_dl.project, 'merge_netcdf_to_dataset', broken_once)
+
+    code = main(['run', project, '--json'])
+
+    results = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert [(site['site'], site['status']) for site in results] == [('north', 'failed'), ('south', 'ok')]
+
+
 def test_main_ctrl_c_cancels_the_run(
     project: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

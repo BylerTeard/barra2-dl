@@ -926,6 +926,81 @@ def test_run_site_an_output_that_cannot_be_written_fails_the_site(
     assert json.loads(result.summary_path.read_text())['status'] == 'failed'
 
 
+def test_run_site_lists_the_files_written_before_one_that_cannot_be(server: _Server, tmp_path: Path) -> None:
+    """If a later csv file can't be written, the site fails but the files already written are listed."""
+    settings = _settings(tmp_path, node_selection='average4')
+    written = run_site(Site('mast', POINT), settings).outputs
+    written[2].unlink()
+    written[2].mkdir()  # a folder in its place can't be opened for writing, as a locked file can't
+
+    result = run_site(Site('mast', POINT), settings)
+
+    assert result.status == 'failed'
+    assert written[2].name in str(result.error)
+    assert result.outputs == written[:2]
+    assert json.loads(result.summary_path.read_text())['outputs'] == [str(path) for path in written[:2]]
+
+
+def test_run_site_a_download_that_cannot_be_saved_is_a_missing_file(server: _Server, tmp_path: Path) -> None:
+    """A file that can't be written to the cache is reported as failed, and the site carries on without it."""
+    settings = _settings(tmp_path)
+    (settings.cache / 'mast_AUS-11_1hr_tas_20230101_20230131.nc.part').mkdir(parents=True)
+
+    result = run_site(Site('mast', POINT), settings)
+
+    assert (result.status, result.missing) == ('partial', ['tas 2023-01'])
+    (failed,) = (file for file in result.files if file.status == 'failed')
+    assert 'Could not save the file' in str(failed.error)
+
+
+@pytest.mark.parametrize('folder', ['cache', 'out'])
+def test_run_site_a_folder_that_cannot_be_made_fails_the_site(folder: str, server: _Server, tmp_path: Path) -> None:
+    """A cache or output folder that can't be created is a failed site, found before any request."""
+    (tmp_path / folder).write_text('a file, not a folder')
+
+    result = run_site(Site('mast', POINT), _settings(tmp_path))
+
+    assert result.status == 'failed'
+    assert 'FileExistsError' in str(result.error)
+    assert server.requested == []
+    assert result.summary_path.is_file() == (folder == 'cache')
+
+
+def test_run_site_a_summary_that_cannot_be_written_fails_the_site(server: _Server, tmp_path: Path) -> None:
+    """The result says the run summary wasn't written, and still lists the outputs that were."""
+    settings = _settings(tmp_path)
+    (settings.out / 'mast_run_summary.json').mkdir(parents=True)
+
+    result = run_site(Site('mast', POINT), settings)
+
+    assert result.status == 'failed'
+    assert 'The run summary could not be written' in str(result.error)
+    assert len(result.outputs) == 1
+
+
+@pytest.mark.parametrize('function', ['merge_netcdf_to_dataset', 'write_csv'])
+def test_run_site_an_unexpected_error_fails_the_site_and_logs_where(
+    function: str,
+    server: _Server,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+) -> None:
+    """Any exception from the merge or the writing is returned, with its traceback in the debug log."""
+
+    def broken(*_args: object, **_kwargs: object) -> None:
+        raise IndexError('out of range')
+
+    monkeypatch.setattr(barra2_dl.project, function, broken)
+    caplog.set_level(logging.DEBUG, logger='barra2_dl.project')
+
+    result = run_site(Site('mast', POINT), _settings(tmp_path))
+
+    assert (result.status, result.error) == ('failed', 'IndexError: out of range')
+    assert json.loads(result.summary_path.read_text())['status'] == 'failed'
+    assert any(record.exc_info for record in caplog.records)
+
+
 def test_run_site_nearest_csv_writes_output_with_header_and_summary(server: _Server, tmp_path: Path) -> None:
     """The default run downloads netCDF4, writes csv under the metadata header, and writes the run summary."""
     settings = _settings(tmp_path)

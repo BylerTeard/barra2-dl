@@ -57,6 +57,7 @@ from barra2_dl.mapping import (
     read_polygon,
 )
 from barra2_dl.merge import (
+    CsvWriteError,
     merge_csvs_to_df,
     merge_netcdf_to_dataset,
     read_fixed_fields,
@@ -227,8 +228,8 @@ class SiteResult:
     Attributes:
         site: The site name.
         status: 'ok', 'partial' (output written, some files missing), 'failed' or 'cancelled'.
-        outputs: The files written, empty if failed or cancelled.
-        summary_path: The run summary file, written for every outcome.
+        outputs: The files written; empty if cancelled, or failed before the first was written.
+        summary_path: The run summary file, written for every outcome. If it can't be, error says so.
         files: The result of every file.
         missing: The variable-months and fixed fields that could not be downloaded, e.g. 'ua50m 2023-02'.
         error: What went wrong when status is 'failed', else None.
@@ -561,7 +562,8 @@ def run_site(
     The downloads are netCDF4 unless a nearest-node point site has download='csv', which takes the csv route. Output is
     <name>_<domain>_<freq>_<selection>_<start>_<end>.nc, or csv files with the metadata header, beside
     <name>_run_summary.json. A failure of the site is returned, not raised, so a loop over sites carries on; the
-    gaps of a partial run are in missing. A cancelled run writes only the summary.
+    gaps of a partial run are in missing. A cancelled run writes only the summary. The traceback of a failed merge or
+    output is logged at DEBUG.
 
     Args:
         site (Site): The site.
@@ -576,14 +578,20 @@ def run_site(
         ProjectError: If the site or settings are invalid, before any request.
     """
     effective = _run_settings(site, settings)
-    effective.out.mkdir(parents=True, exist_ok=True)
-    data, merged = _fetch(site, effective, progress, cancel)
+    merged: _Merged | None = None
+    try:
+        effective.out.mkdir(parents=True, exist_ok=True)
+    except OSError as problem:  # found before any request, rather than after a long download
+        data = replace(_new_data(site, effective), error=f'{type(problem).__name__}: {problem}')
+    else:
+        data, merged = _fetch(site, effective, progress, cancel)
     status, error, outputs = data.status, data.error, list[Path]()
     if merged is not None:
         try:
             outputs = _write_outputs(site, effective, merged, data.variable_versions)
-        except (ValueError, OSError, KeyError) as problem:
-            status, error = 'failed', f'{type(problem).__name__}: {problem}'
+        except Exception as problem:  # any failure is this site's, and must not stop the others
+            status, error = 'failed', _failure(site, problem)
+            outputs = problem.written if isinstance(problem, CsvWriteError) else []
     result = SiteResult(
         site=data.site,
         status=status,
@@ -598,7 +606,12 @@ def run_site(
         variable_versions=data.variable_versions,
         nodes=data.nodes,
     )
-    result.summary_path.write_text(json.dumps(site_result_to_dict(result), indent=2, default=str), encoding='utf-8')
+    summary = json.dumps(site_result_to_dict(result), indent=2, default=str)
+    try:
+        result.summary_path.write_text(summary, encoding='utf-8')
+    except OSError as problem:
+        unwritten = f'The run summary could not be written: {type(problem).__name__}: {problem}'
+        result = replace(result, status='failed', error=f'{error} {unwritten}' if error else unwritten)
     _log_outcome(result.site, result.status, result.error)
     return result
 
@@ -655,11 +668,15 @@ def _log_outcome(site: str, status: SiteStatus, error: str | None) -> None:
     logger.log(_STATUS_LOG_LEVELS[status], f'<{site}> {status}' + (f': {error}' if error else ''))
 
 
-def _fetch(
-    site: Site, settings: Settings, progress: ProgressCallback | None, cancel: threading.Event | None
-) -> tuple[SiteData, _Merged | None]:
-    """Download and merge one site's files. The settings are the site's, checked; the _Merged is None without data."""
-    data = SiteData(
+def _failure(site: Site, error: Exception) -> str:
+    """Describe the exception that failed a site, and log its traceback for whoever has to find the cause."""
+    logger.debug(f'<{site.name}> {type(error).__name__}', exc_info=error)
+    return f'{type(error).__name__}: {error}'
+
+
+def _new_data(site: Site, settings: Settings) -> SiteData:
+    """Return a site's outcome as it stands before any request: failed, with nothing downloaded."""
+    return SiteData(
         site=site.name,
         status='failed',
         dataset=None,
@@ -671,12 +688,19 @@ def _fetch(
         finished=datetime.now(UTC),
     )
 
+
+def _fetch(
+    site: Site, settings: Settings, progress: ProgressCallback | None, cancel: threading.Event | None
+) -> tuple[SiteData, _Merged | None]:
+    """Download and merge one site's files. The settings are the site's, checked; the _Merged is None without data."""
+    data = _new_data(site, settings)
+
     def finish(**changes: Any) -> SiteData:
         return replace(data, finished=datetime.now(UTC), **changes)
 
-    settings.cache.mkdir(parents=True, exist_ok=True)
     urlfilenames = _urlfilenames(site, settings)
     try:
+        settings.cache.mkdir(parents=True, exist_ok=True)
         files = download_multithread(
             urlfilenames,
             settings.cache,
@@ -689,6 +713,8 @@ def _fetch(
     except CacheMismatchError as error:
         refused = [FileResult(name, 'failed', error=reason) for name, reason in error.problems]
         return finish(error=str(error), files=refused, missing=[_label(result.filename) for result in refused]), None
+    except OSError as error:  # not every exception: one from the caller's progress function is theirs to see
+        return finish(error=_failure(site, error)), None
     missing = [_label(result.filename) for result in files if result.status == 'failed']
     data = replace(data, files=files, missing=missing)
     if any(result.status == 'cancelled' for result in files):
@@ -707,12 +733,12 @@ def _fetch(
         data = replace(data, variable_versions=versions)
         merged = _merge(site, settings, filenames, urlfilenames, versions)
         data = replace(data, nodes=_nodes(merged.dataset, _selection(site, settings)))
-    except (ValueError, OSError, KeyError) as error:
-        return finish(error=f'{type(error).__name__}: {error}'), None
-    if site.polygon is not None:
-        attrs = merged.dataset.attrs
-        extra = {'sub_cell': bool(attrs['boundary_sub_cell']), 'covered': attrs['boundary_covered']}
-        data = replace(data, inputs=data.inputs | extra)
+        if site.polygon is not None:
+            attrs = merged.dataset.attrs
+            extra = {'sub_cell': bool(attrs['boundary_sub_cell']), 'covered': attrs['boundary_covered']}
+            data = replace(data, inputs=data.inputs | extra)
+    except Exception as error:  # any failure is this site's, and must not stop the others
+        return finish(error=_failure(site, error)), None
     if site.point is not None:
         reach = _NODE_REACH if site.nodes is not None else 1.0
         spacing = BARRA2_GRID_SPACING[settings.domain]
