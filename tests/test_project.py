@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
+import fake_ncss
+import numpy as np
 import pytest
 import requests
 import xarray as xr
@@ -105,6 +107,19 @@ def _settings(tmp_path: Path, **changes: Any) -> Settings:
         Settings(start=date(2023, 1, 1), end=date(2023, 1, 31), cache=tmp_path / 'cache', out=tmp_path / 'out'),
         **changes,
     )
+
+
+def _cache_february(cache: Path) -> None:
+    """Add a February copy of every January data file, as an earlier and longer run would have left in the cache."""
+    for file in list(cache.glob('*_20230101_20230131.*')):
+        later = file.with_name(file.name.replace('_20230101_20230131', '_20230201_20230228'))
+        if file.suffix == '.csv':
+            later.write_text(file.read_text(encoding='utf-8').replace('2023-01-', '2023-02-'), encoding='utf-8')
+            continue
+        with xr.open_dataset(file) as source:
+            data = source.load()
+        data['time'] = data['time'] + np.timedelta64(31, 'D')
+        data.to_netcdf(later, engine='h5netcdf')
 
 
 def _problems(error: ProjectError) -> set[tuple[str | None, str]]:
@@ -1022,6 +1037,103 @@ def test_run_site_resumes_from_the_cache(server: _Server, tmp_path: Path) -> Non
     assert [file.status for file in result.files] == ['skipped'] * 4
     assert len(server.requested) == requests_made
     assert result.status == 'ok'
+
+
+@pytest.mark.parametrize(
+    ('site', 'overrides'),
+    [
+        (Site('mast', POINT), {}),
+        (Site('mast', POINT), {'download': 'csv'}),
+        (Site('mast', POINT), {'node_selection': 'average4'}),
+        (Site('mast', POINT, nodes=NODES), {}),
+        (Site('mast', bbox=BOX), {'format': 'netcdf'}),
+    ],
+    ids=['nearest', 'csv download', 'average4', 'nodes', 'area'],
+)
+def test_run_site_leaves_out_cached_months_it_did_not_ask_for(
+    site: Site, overrides: dict[str, Any], server: _Server, tmp_path: Path
+) -> None:
+    """A rerun over a shorter period merges only its own months, not every cached file of the site."""
+    settings = _settings(tmp_path, **overrides)
+    first = fetch_site(site, settings)
+    _cache_february(settings.cache)
+
+    again = fetch_site(site, settings)
+
+    assert first.dataset is not None
+    assert again.dataset is not None
+    xr.testing.assert_equal(again.dataset, first.dataset)
+    assert run_site(site, settings).status == 'ok'
+
+
+@pytest.mark.parametrize('download', ['netcdf4', 'csv'])
+def test_run_site_leaves_out_cached_variables_it_did_not_ask_for(
+    download: str, server: _Server, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A rerun with a smaller preset doesn't write the variables an earlier run left in the cache."""
+    settings = _settings(tmp_path, download=download)
+    run_site(Site('mast', POINT), settings)
+    monkeypatch.setattr(barra2_dl.project, 'preset_variables', lambda *_args: ['ua50m', 'va50m'])
+
+    result = run_site(Site('mast', POINT), settings)
+
+    assert result.status == 'ok'
+    assert not [column for column in read_csv(result.outputs[0])[0].columns if column.startswith('tas')]
+
+
+@pytest.mark.parametrize(
+    ('before', 'after'),
+    [
+        (
+            Site('farm', bbox=LatLonBBox(north=-23.4, south=-23.7, east=133.5, west=133.2)),
+            Site('farm', bbox=LatLonBBox(north=-24.4, south=-24.8, east=133.6, west=133.2)),
+        ),
+        (Site('farm', POINT, nodes=NODES), Site('farm', POINT, nodes=NODES[:1])),
+        (Site('farm', polygon=TWO_CELLS), Site('farm', polygon=SUB_CELL)),
+    ],
+    ids=['box', 'nodes', 'polygon'],
+)
+@pytest.mark.parametrize('presets', [('wind', 'wind'), ('extremes', 'wind')], ids=['same preset', 'other preset'])
+def test_run_site_changed_place_gives_the_data_of_a_clean_cache(
+    presets: tuple[str, str], before: Site, after: Site, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A box, nodes or boundary changed under the same name gives the new place's data, and so does changing back."""
+    fake_ncss.install(monkeypatch)
+    first, second = (_settings(tmp_path, preset=preset, format='netcdf') for preset in presets)
+    original = fetch_site(before, first)
+    clean = fetch_site(after, replace(second, cache=tmp_path / 'clean'))
+
+    changed = fetch_site(after, second)
+    changed_back = fetch_site(before, first)
+
+    assert [data.status for data in (original, clean, changed, changed_back)] == ['ok'] * 4
+    assert original.dataset is not None
+    assert clean.dataset is not None
+    assert changed.dataset is not None
+    assert changed_back.dataset is not None
+    xr.testing.assert_equal(changed.dataset, clean.dataset)
+    xr.testing.assert_equal(changed_back.dataset, original.dataset)
+
+
+@pytest.mark.parametrize('overrides', [{'format': 'netcdf'}, {'download': 'csv'}], ids=['netcdf', 'csv download'])
+def test_run_site_cache_and_out_may_be_one_folder(overrides: dict[str, Any], server: _Server, tmp_path: Path) -> None:
+    """A rerun doesn't merge its own earlier output when both folders are the same."""
+    settings = _settings(tmp_path, out=tmp_path / 'cache', **overrides)
+
+    statuses = [run_site(Site('mast', POINT), settings).status for _ in range(2)]
+
+    assert statuses == ['ok', 'ok']
+
+
+@pytest.mark.parametrize('download', ['netcdf4', 'csv'])
+@pytest.mark.parametrize('name', ['north_area_1', 'a_nodes_b', 'a_average4_b', 'my_fx_mast'])
+def test_run_site_name_may_hold_a_word_used_in_cached_filenames(
+    name: str, download: str, server: _Server, tmp_path: Path
+) -> None:
+    """A site name is not mistaken for the node-selection or fixed-field part of a filename."""
+    result = run_site(Site(name, POINT), _settings(tmp_path, download=download))
+
+    assert (result.status, result.error) == ('ok', None)
 
 
 def test_run_site_missing_month_is_a_partial_result(server: _Server, tmp_path: Path) -> None:

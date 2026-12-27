@@ -91,6 +91,25 @@ def test_merge_csvs_to_df_filename_pattern(tmp_path: Path) -> None:
     assert sorted(df.columns) == ['time', 'ua50m', 'va50m']
 
 
+def test_merge_csvs_to_df_filenames_merges_exactly_those_files(tmp_path: Path) -> None:
+    """Only the named files are merged, whatever else is in the folder and whatever words their names hold."""
+    _write_csv(tmp_path, 'my_fx_mast_ua50m.csv', {'time': [1], 'ua50m': [1.0]})
+    _write_csv(tmp_path, 'my_fx_mast_va50m.csv', {'time': [1], 'va50m': [2.0]})
+    _write_csv(tmp_path, 'my_fx_mast_ta50m.csv', {'time': [1], 'ta50m': [3.0]})
+
+    df = merge_csvs_to_df(
+        str(tmp_path), index_for_join='time', filenames=['my_fx_mast_va50m.csv', 'my_fx_mast_ua50m.csv']
+    )
+
+    assert sorted(df.columns) == ['time', 'ua50m', 'va50m']
+
+
+def test_merge_csvs_to_df_filenames_missing_file(tmp_path: Path) -> None:
+    """A named file that isn't there is an error, not a silent gap."""
+    with pytest.raises(FileNotFoundError):
+        merge_csvs_to_df(str(tmp_path), index_for_join='time', filenames=['absent.csv'])
+
+
 def test_merge_csvs_to_df_single_file(tmp_path: Path) -> None:
     """A single file is returned unchanged."""
     _write_csv(tmp_path, 'a.csv', {'time': [1, 2], 'ua50m': [1.0, 2.0]})
@@ -499,6 +518,31 @@ def test_merge_netcdf_to_dataset_rejects_files_without_one_variable(tmp_path: Pa
 
     with pytest.raises(ValueError, match='one data variable'):
         merge_netcdf_to_dataset(str(tmp_path), '*.nc', domain='AUS-11', freq='1hr', requested=SITE)
+
+
+# endregion
+
+
+# region merge_netcdf_to_dataset (filenames)
+def test_merge_netcdf_to_dataset_filenames_merges_exactly_those_files() -> None:
+    """Only the named files are merged, although the folder holds other variables of the same site."""
+    names = [f'fixture_AUS-11_1hr_{var}_20230101_20230103.nc' for var in ('va50m', 'ua50m')]
+
+    ds = merge_netcdf_to_dataset(str(DATA), domain='AUS-11', freq='1hr', requested=SITE, filenames=names)
+
+    assert set(ds.data_vars) == {'ua', 'va', 'wind_speed', 'wind_from_direction'}
+
+
+@pytest.mark.parametrize(
+    ('filenames', 'error', 'message'),
+    [([], ValueError, 'filenames is empty'), (['absent.nc'], FileNotFoundError, 'absent.nc')],
+)
+def test_merge_netcdf_to_dataset_filenames_that_cannot_be_merged(
+    filenames: list[str], error: type[Exception], message: str
+) -> None:
+    """No names, or a named file that isn't there, is an error, not a silent gap."""
+    with pytest.raises(error, match=message):
+        merge_netcdf_to_dataset(str(DATA), domain='AUS-11', freq='1hr', requested=SITE, filenames=filenames)
 
 
 # endregion

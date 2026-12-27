@@ -78,6 +78,8 @@ def merge_csvs_to_df(
     filein_folder: str,
     filename_pattern: str = '*.csv',
     index_for_join: str | list[str] | None = None,
+    *,
+    filenames: Sequence[str] | None = None,
 ) -> pd.DataFrame:
     """Function to merge csv files iteratively from a folder based on filename wildcard.
 
@@ -86,19 +88,28 @@ def merge_csvs_to_df(
     value with a dummy 1970 time rather than a time series; read them with read_fixed_fields.
     If the files hold more than one node, all of them are merged and a warning is logged.
 
+    A pattern matches every such file in the folder, including the months and variables of earlier downloads. Give
+    filenames to merge only the files you asked for.
+
     Args:
         filein_folder (str): Folder
         filename_pattern (str): Filename matching pattern. Use if multiple location files are in same folder.
         index_for_join (str | list[str]): Pandas <on> parameter.
+        filenames (Sequence[str] | None): Merge exactly these files of the folder, whatever their names, instead of
+            those that match filename_pattern. Leave out fixed-field files. Default None.
 
     Returns:
         DataFrame: A DataFrame with the merged csvs.
+
+    Raises:
+        FileNotFoundError: If a file in filenames doesn't exist.
     """
     # instantiate dataframe for merging csv files
     df_merged = pd.DataFrame()
 
-    for file in Path(filein_folder).glob(filename_pattern):
-        if f'_{BARRA2_FIXED_FREQ}_' in file.name:
+    files = _named_files(filein_folder, filenames)
+    for file in Path(filein_folder).glob(filename_pattern) if files is None else files:
+        if files is None and f'_{BARRA2_FIXED_FREQ}_' in file.name:
             logger.info(f'Skipped fixed-field file: {file}')
             continue
         if df_merged.empty:
@@ -116,8 +127,8 @@ def merge_csvs_to_df(
         nodes = len(df_merged[position_columns].drop_duplicates())
         if nodes > 1:
             logger.warning(
-                f'The files matching <{filename_pattern}> in <{filein_folder}> hold {nodes} nodes. '
-                'To merge one site, give its filename prefix in filename_pattern.'
+                f'The files merged from <{filein_folder}> hold {nodes} nodes. '
+                'To merge one site, give its filename prefix in filename_pattern, or its files in filenames.'
             )
 
     return df_merged
@@ -228,6 +239,7 @@ def merge_netcdf_to_dataset(
     nodes: Sequence[LatLonPoint] | None = None,
     node_mean: bool = False,
     polygon: Polygon | None = None,
+    filenames: Sequence[str] | None = None,
 ) -> xr.Dataset:
     """Merge downloaded netCDF4 files straight into a CF-style xarray Dataset, without a DataFrame.
 
@@ -236,6 +248,9 @@ def merge_netcdf_to_dataset(
     chosen nodes, or from area_data_urlfilenames for an area. Each variable's months are joined in time, the variables
     are merged, and wind speed and direction are derived from the ua/va pairs present. Fixed-field files (with '_fx_'
     in the name) are skipped. The nearest node has the layout described in to_dataset; the others are described below.
+
+    A pattern matches every such file in the folder, including the months, variables and boxes of earlier downloads.
+    Give filenames to merge only the files you asked for.
 
     node_selection='average4' averages the four nodes that surround the requested point (not a boundary or area) with
     inverse-distance weights, using the hybrid
@@ -280,6 +295,8 @@ def merge_netcdf_to_dataset(
         nodes (Sequence[LatLonPoint] | None): The chosen nodes, exact values, for node_selection='nodes'.
         node_mean (bool): With 'nodes' or an area polygon, also write the weighted mean. Default False.
         polygon (Polygon | None): For node_selection='area', the boundary that selects the nodes. Default None.
+        filenames (Sequence[str] | None): Merge exactly these files of the folder, whatever their names, instead of
+            those that match filename_pattern. Leave out fixed-field files. Default None.
 
     Returns:
         xr.Dataset: Ready for to_netcdf().
@@ -288,13 +305,14 @@ def merge_netcdf_to_dataset(
         ValueError: If node_selection is unknown, a site is needed and missing, no file matches, a file isn't a
             single-variable file of the right kind, the files hold more than one node, the site is outside the grid,
             nodes are missing for 'nodes' or a chosen node is not a node of the files.
+        FileNotFoundError: If a file in filenames doesn't exist.
     """
     if node_selection not in BARRA2_NODE_SELECTIONS:
         raise ValueError(f'node_selection <{node_selection}> must be one of {", ".join(BARRA2_NODE_SELECTIONS)}.')
     if polygon is not None and node_selection != 'area':
         raise ValueError(f'A polygon selects the nodes of an area, not of node_selection <{node_selection}>.')
     if node_selection == 'area':
-        grids, units = _read_grids(_data_files(filein_folder, filename_pattern, node_selection))
+        grids, units = _read_grids(_data_files(filein_folder, filename_pattern, node_selection, filenames))
         area = _area_dataset(grids, units, _read_fixed_grid(filein_folder, fixed_pattern), (domain, freq), versions)
         if polygon is None:
             if node_mean:
@@ -304,7 +322,7 @@ def merge_netcdf_to_dataset(
     site = _site(requested, node_selection)
     if node_selection == 'nodes' and not nodes:
         raise ValueError('node_selection <nodes> needs nodes, the exact latitude and longitude of each chosen node.')
-    files = _data_files(filein_folder, filename_pattern, node_selection)
+    files = _data_files(filein_folder, filename_pattern, node_selection, filenames)
     if node_selection == 'nearest':
         return _nearest_dataset(files, (domain, freq), site, orog, versions)
     grids, units = _read_grids(files)
@@ -630,12 +648,22 @@ def _site(requested: LatLonPoint | None, node_selection: str) -> LatLonPoint:
     return requested
 
 
-def _data_files(folder: str, pattern: str, node_selection: str) -> list[Path]:
-    """Return the files matching the pattern that belong to the node selection; raise if there are none.
+def _named_files(folder: str, filenames: Sequence[str] | None) -> list[Path] | None:
+    """Return the named files of the folder in name order, or None if no names were given."""
+    return None if filenames is None else [Path(folder) / name for name in sorted(filenames)]
 
-    Fixed-field files are always left out. Grid files are named with average4, nodes or area, so a loose pattern such as
-    f'{prefix}_AUS-11_1hr_*.nc' can match them all and still merge only the kind asked for.
+
+def _data_files(folder: str, pattern: str, node_selection: str, filenames: Sequence[str] | None) -> list[Path]:
+    """Return the named files, or those matching the pattern that belong to the node selection; raise if none.
+
+    With a pattern, fixed-field files are always left out. Grid files are named with average4, nodes or area, so a loose
+    pattern such as f'{prefix}_AUS-11_1hr_*.nc' can match them all and still merge only the kind asked for.
     """
+    named = _named_files(folder, filenames)
+    if named is not None:
+        if not named:
+            raise ValueError('filenames is empty: give at least one file to merge.')
+        return named
     grid_tags = {'average4': '_average4_', 'nodes': '_nodes_', 'area': '_area_'}
     files = []
     for file in sorted(Path(folder).glob(pattern)):

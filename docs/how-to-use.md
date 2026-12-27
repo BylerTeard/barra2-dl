@@ -209,6 +209,8 @@ df = barra2_dl.convert.convert_units(df)  # optional: K to degC, Pa to hPa, prec
   close matches.
 - The node altitude (`orog`) is downloaded with every point. It is one value, not a time series, so it isn't merged:
   read it with `merge.read_fixed_fields(cache_dir, 'Demo_AUS-11_fx_*.csv')`.
+- The pattern in `merge_csvs_to_df` matches every cached file of `Demo`, including months and variables you downloaded
+  earlier. See [Merging only the files you asked for](#merging-only-the-files-you-asked-for).
 - At `20min` use the `wind` preset: pressure and humidity are not published every 20 minutes, so `wind+density`
   raises an error rather than downloading part of it.
 
@@ -462,7 +464,9 @@ box, so the edge nodes can sit just outside it. An area can't be written as csv.
 
 **Sharing a cache folder.** Point, `average4`, `nodes` and `area` files are named differently (`average4`, `nodes` or `area` and the box
 are in the name), so they can share a cache folder. `merge_netcdf_to_dataset` picks only the files of the node
-selection you ask for, so a loose pattern such as `Demo_AUS-11_1hr_*.nc` is safe. For the nearest node, read the node
+selection you ask for, so a pattern such as `Demo_AUS-11_1hr_*.nc` doesn't mix selections. It does match other dates,
+variables and boxes with the same prefix: see
+[Merging only the files you asked for](#merging-only-the-files-you-asked-for). For the nearest node, read the node
 altitude from its exact name (`Demo_AUS-11_fx_orog.nc`), because `read_fixed_fields` reads every file the pattern matches.
 
 ## Site boundary
@@ -517,6 +521,27 @@ If a file fails, `CacheMismatchError` lists each one with the location it holds 
 is downloaded. This happens when you move a site but keep its name, because the filename holds the site name and not the
 location. Either rename the site (the `fileout_prefix`) so it gets its own files, or delete the files the error lists
 from the cache folder, then run again.
+
+### Merging only the files you asked for
+
+A project file, the command line, the GUI, `run_site` and `fetch_site` merge only the files of the current run. You can
+change a site's dates, preset, box, boundary or nodes and keep its name and cache folder. Moving a point still needs a
+new name, as above.
+
+If you call the merge functions yourself, a filename pattern matches every cached file with that prefix, including files
+from earlier downloads. To merge only what you just asked for, give the filenames instead:
+
+```python
+filenames = [
+    result.filename for result in results
+    if result.status in ('downloaded', 'skipped') and '_fx_' not in result.filename
+]
+df = barra2_dl.merge.merge_csvs_to_df(str(cache_dir), index_for_join=BARRA2_INDEX, filenames=filenames)
+```
+
+`merge_netcdf_to_dataset` takes `filenames` in the same way.
+
+### Interrupted downloads
 
 A download is written under a temporary `.part` name and renamed when complete, and an empty response is reported as a
 failure, so a run that is stopped part way leaves no file that the next run would trust.

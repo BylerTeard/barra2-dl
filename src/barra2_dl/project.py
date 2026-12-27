@@ -692,13 +692,19 @@ def _fetch(
     data = replace(data, files=files, missing=missing)
     if any(result.status == 'cancelled' for result in files):
         return finish(status='cancelled'), None
-    if not any(result.status in ('downloaded', 'skipped') and _SERIES_FILE.search(result.filename) for result in files):
+    # only this run's files: the cache can also hold other months, variables or boxes of a site with this name
+    filenames = [
+        result.filename
+        for result in files
+        if result.status in ('downloaded', 'skipped') and _SERIES_FILE.search(result.filename)
+    ]
+    if not filenames:
         return finish(error='No data files could be downloaded; see the file results.'), None
     try:
         variables = preset_variables(settings.preset, settings.domain, settings.freq)
         versions = resolve_variable_versions(variables, settings.domain, settings.freq, timeout=settings.timeout)
         data = replace(data, variable_versions=versions)
-        merged = _merge(site, settings, urlfilenames, versions)
+        merged = _merge(site, settings, filenames, urlfilenames, versions)
         data = replace(data, nodes=_nodes(merged.dataset, _selection(site, settings)))
     except (ValueError, OSError, KeyError) as error:
         return finish(error=f'{type(error).__name__}: {error}'), None
@@ -1171,15 +1177,20 @@ def _inputs(site: Site, settings: Settings) -> dict[str, Any]:
     }
 
 
-def _merge(site: Site, settings: Settings, urlfilenames: list[tuple[str, str]], versions: dict[str, str]) -> _Merged:
-    """Merge the site's cached files into one Dataset."""
-    pattern = f'{site.name}_{settings.domain}_{settings.freq}_*'
+def _merge(
+    site: Site,
+    settings: Settings,
+    filenames: list[str],
+    urlfilenames: list[tuple[str, str]],
+    versions: dict[str, str],
+) -> _Merged:
+    """Merge the time series files named in filenames, which this run asked for, into one Dataset."""
     cache = str(settings.cache)
     selection = _selection(site, settings)
     requested = cast(LatLonPoint, site.point)  # box sites are never the csv download; their requested point is unused
     if settings.download == 'csv':
         orog = read_fixed_fields(cache, f'{site.name}_{settings.domain}_fx_orog.csv').get('orog[unit="m"]')
-        frame = convert_wind_components(merge_csvs_to_df(cache, f'{pattern}.csv', BARRA2_INDEX))
+        frame = convert_wind_components(merge_csvs_to_df(cache, index_for_join=BARRA2_INDEX, filenames=filenames))
         ds = to_dataset(
             frame, domain=settings.domain, freq=settings.freq, requested=requested, orog=orog, versions=versions
         )
@@ -1190,7 +1201,6 @@ def _merge(site: Site, settings: Settings, urlfilenames: list[tuple[str, str]], 
         orog = read_fixed_fields(cache, fixed).get('orog[unit="m"]')
     ds = merge_netcdf_to_dataset(
         cache,
-        f'{pattern}.nc',
         domain=settings.domain,
         freq=settings.freq,
         requested=requested,
@@ -1201,6 +1211,7 @@ def _merge(site: Site, settings: Settings, urlfilenames: list[tuple[str, str]], 
         nodes=site.nodes,
         node_mean=site.node_mean,
         polygon=site.polygon,
+        filenames=filenames,
     )
     return _Merged(ds)
 
