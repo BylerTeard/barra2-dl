@@ -182,8 +182,8 @@ def point_data_urlfilenames(
             Aliases in BARRA2_VAR_ALIASES (ua10m, va10m) are downloaded under their server name (uas, vas).
         latitude (float |int):  Point latitude.
         longitude (float |int):  Point longitude.
-        start_datetime (str | datetime): Used to define start of inclusive download period
-        end_datetime (str | datetime): Used to define end of inclusive download period
+        start_datetime (str | datetime): First date wanted. The whole calendar month holding it is downloaded
+        end_datetime (str | datetime): Last date wanted. The whole calendar month holding it is downloaded
         fileout_prefix (str | None): Prefix for the filenames, e.g. a location reference. Default none.
         fileout_type (str | None): Download format, 'csv_file' or 'netcdf4'. Default csv_file for the nearest node and
             netcdf4 for average4.
@@ -207,7 +207,7 @@ def point_data_urlfilenames(
         ... )
         >>> [name for _, name in pairs]
         ['site_AUST-04_20min_uas_20200101_20200131.csv', 'site_AUST-04_fx_orog.csv']
-        >>> 'time_end=2020-01-31T23:40:00Z' in pairs[0][0]
+        >>> 'time_end=2020-01-31T23:59:00Z' in pairs[0][0]
         True
         >>> pairs = point_data_urlfilenames(
         ...     BARRA2_URL, ['ua10m'], -33.88, 151.18, '2020-01-01', '2020-01-31', 'site', node_selection='average4',
@@ -270,8 +270,8 @@ def area_data_urlfilenames(
     Args:
         bbox (LatLonBBox): The area, from barra2_dl.mapping.
         barra2_vars (list): A preset from preset_variables, or set explicitly. Aliases are resolved as for points.
-        start_datetime (str | datetime): Used to define start of inclusive download period
-        end_datetime (str | datetime): Used to define end of inclusive download period
+        start_datetime (str | datetime): First date wanted. The whole calendar month holding it is downloaded
+        end_datetime (str | datetime): Last date wanted. The whole calendar month holding it is downloaded
         fileout_prefix (str | None): Prefix for the filenames, e.g. a wind farm reference. Default none.
         fileout_type (str): Download format; only 'netcdf4'.
         domain (str): BARRA2 domain, a key of BARRA2_DOMAINS. Default 'AUS-11'.
@@ -334,8 +334,8 @@ def nodes_data_urlfilenames(
     Args:
         nodes (Sequence[LatLonPoint]): The exact node latitudes and longitudes, e.g. from mapping.nearest_nodes.
         barra2_vars (list): A preset from preset_variables, or set explicitly. Aliases are resolved as for points.
-        start_datetime (str | datetime): Used to define start of inclusive download period
-        end_datetime (str | datetime): Used to define end of inclusive download period
+        start_datetime (str | datetime): First date wanted. The whole calendar month holding it is downloaded
+        end_datetime (str | datetime): Last date wanted. The whole calendar month holding it is downloaded
         fileout_prefix (str | None): Prefix for the filenames, e.g. a site reference. Default none.
         domain (str): BARRA2 domain, a key of BARRA2_DOMAINS. Default 'AUS-11'.
         freq (str): BARRA2 frequency available for the domain in BARRA2_FREQS. Default '1hr'.
@@ -715,7 +715,6 @@ def _build_pairs(
     start_datetime, end_datetime, fileout_prefix = period
     fileout_ext = {'csv_file': 'csv', 'netcdf4': 'nc'}[fileout_type]
     model = BARRA2_DOMAINS[domain]
-    step = BARRA2_FREQS[domain][freq]
     tag_part = f'{tag}_' if tag else ''
     prefix_part = '' if fileout_prefix is None else f'{fileout_prefix}_'
 
@@ -737,8 +736,8 @@ def _build_pairs(
     # each variable is saved in a separate url, and each BARRA2 file is saved by month
     for var in series_vars:
         for date in _list_months(start_datetime, end_datetime, freq='MS'):
-            # the month ends one time step before the next month
-            time_end = date + timedelta(days=calendar.monthrange(date.year, date.month)[1]) - step
+            # ask up to the month's last minute: means are stamped mid-step, so their last value is after the last step
+            time_end = date + timedelta(days=calendar.monthrange(date.year, date.month)[1]) - timedelta(minutes=1)
             url = series_template.format(
                 domain=domain,
                 model=model,

@@ -14,6 +14,7 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Any, cast
 
+import numpy as np
 import pandas as pd
 import xarray as xr
 
@@ -1184,13 +1185,17 @@ def _merge(
     urlfilenames: list[tuple[str, str]],
     versions: dict[str, str],
 ) -> _Merged:
-    """Merge the time series files named in filenames, which this run asked for, into one Dataset."""
+    """Merge the time series files named in filenames, which this run asked for, and keep its dates only."""
     cache = str(settings.cache)
     selection = _selection(site, settings)
     requested = cast(LatLonPoint, site.point)  # box sites are never the csv download; their requested point is unused
     if settings.download == 'csv':
         orog = read_fixed_fields(cache, f'{site.name}_{settings.domain}_fx_orog.csv').get('orog[unit="m"]')
-        frame = convert_wind_components(merge_csvs_to_df(cache, index_for_join=BARRA2_INDEX, filenames=filenames))
+        frame = merge_csvs_to_df(cache, index_for_join=BARRA2_INDEX, filenames=filenames)
+        frame = frame[_within_dates(frame['time'], settings)].reset_index(drop=True)
+        if frame.empty:
+            raise ValueError(_no_data(settings))
+        frame = convert_wind_components(frame)
         ds = to_dataset(
             frame, domain=settings.domain, freq=settings.freq, requested=requested, orog=orog, versions=versions
         )
@@ -1213,7 +1218,24 @@ def _merge(
         polygon=site.polygon,
         filenames=filenames,
     )
-    return _Merged(ds)
+    # the files hold whole months; time_bnds follows time_mean
+    axes = [name for name in ('time', 'time_mean') if name in ds.indexes]
+    within = {name: _within_dates(ds[name], settings) for name in axes}
+    if not any(kept.any() for kept in within.values()):
+        raise ValueError(_no_data(settings))
+    return _Merged(ds.isel(within))
+
+
+def _within_dates(times: pd.Series | xr.DataArray, settings: Settings) -> np.ndarray:
+    """Return which times fall from the start of settings.start to the end of settings.end."""
+    days = pd.DatetimeIndex(pd.to_datetime(times.to_numpy(), utc=True)).tz_localize(None).normalize()
+    within: np.ndarray = np.asarray((days >= pd.Timestamp(settings.start)) & (days <= pd.Timestamp(settings.end)))
+    return within
+
+
+def _no_data(settings: Settings) -> str:
+    """Say that the downloaded files hold nothing within the dates asked for."""
+    return f'The files hold no data from {settings.start.isoformat()} to {settings.end.isoformat()}.'
 
 
 def _write_outputs(site: Site, settings: Settings, merged: _Merged, versions: dict[str, str]) -> list[Path]:

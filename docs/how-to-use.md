@@ -209,6 +209,8 @@ df = barra2_dl.convert.convert_units(df)  # optional: K to degC, Pa to hPa, prec
   close matches.
 - The node altitude (`orog`) is downloaded with every point. It is one value, not a time series, so it isn't merged:
   read it with `merge.read_fixed_fields(cache_dir, 'Demo_AUS-11_fx_*.csv')`.
+- Whole calendar months are downloaded, so these functions give you every day of the first and last month. A project
+  file, the command line and the GUI cut the output to your `start` and `end` dates.
 - The pattern in `merge_csvs_to_df` matches every cached file of `Demo`, including months and variables you downloaded
   earlier. See [Merging only the files you asked for](#merging-only-the-files-you-asked-for).
 - At `20min` use the `wind` preset: pressure and humidity are not published every 20 minutes, so `wind+density`

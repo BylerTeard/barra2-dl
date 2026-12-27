@@ -42,7 +42,7 @@ def save(pairs: list[tuple[str, str]]) -> None:
     """Download each (url, filename) pair into tests/data, shortening the monthly time range to three days."""
     for url, name in pairs:
         if '_fx_' not in name:
-            url = url.replace('time_end=2023-01-31T23:00:00Z', f'time_end={TIME_END}')
+            url = url.replace('time_end=2023-01-31T23:59:00Z', f'time_end={TIME_END}')
             name = name.replace('20230131', '20230103')
         response = requests.get(url, timeout=60)
         response.raise_for_status()

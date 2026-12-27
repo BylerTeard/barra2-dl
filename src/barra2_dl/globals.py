@@ -178,7 +178,7 @@ type SiteStatus = Literal['ok', 'partial', 'failed', 'cancelled']
 # historical/hres/BARRA-C2/v1/20min/ua50m/latest/
 # ua50m_AUST-04_ERA5_historical_hres_BOM_BARRA-C2_v1_20min_202001-202001.nc?
 # var=ua50m&latitude=-33.88&longitude=151.18
-# &time_start=2020-01-01T00:00:00Z&time_end=2020-01-31T23:40:00Z&timeStride=&vertCoord=&accept=csv
+# &time_start=2020-01-01T00:00:00Z&time_end=2020-01-31T23:59:00Z&timeStride=&vertCoord=&accept=csv
 BARRA2_URL = (
     'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/{domain}/BOM/ERA5'
     '/historical/hres/{model}/v1/{freq}/{var}/latest/'
@@ -212,7 +212,7 @@ _BARRA2_URL_FX = (
 # https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/
 # 1hr/ua50m/latest/ua50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202301-202301.nc?
 # var=ua50m&north=-23.44&south=-23.66&east=133.51&west=133.29&horizStride=1
-# &time_start=2023-01-01T00:00:00Z&time_end=2023-01-31T23:00:00Z&accept=netcdf4
+# &time_start=2023-01-01T00:00:00Z&time_end=2023-01-31T23:59:00Z&accept=netcdf4
 _BARRA2_URL_BBOX = (
     'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/{domain}/BOM/ERA5'
     '/historical/hres/{model}/v1/{freq}/{var}/latest/'
