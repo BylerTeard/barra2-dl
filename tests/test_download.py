@@ -202,39 +202,39 @@ def test_point_data_urlfilenames_mid_month_start() -> None:
             'demo',
             [
                 (
-                    'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/1hr/ua50m/latest/ua50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202301-202301.nc?var=ua50m&latitude=-23.5527472&longitude=133.3961111&time_start=2023-01-01T00:00:00Z&time_end=2023-01-31T23:00:00Z&timeStride=&vertCoord=&accept=csv_file',
+                    'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/1hr/ua50m/latest/ua50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202301-202301.nc?var=ua50m&latitude=-23.5527472&longitude=133.3961111&time_start=2023-01-01T00:00:00Z&time_end=2023-01-31T23:59:00Z&timeStride=&vertCoord=&accept=csv_file',
                     'demo_AUS-11_1hr_ua50m_20230101_20230131.csv',
                 ),
                 (
-                    'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/1hr/ua50m/latest/ua50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202302-202302.nc?var=ua50m&latitude=-23.5527472&longitude=133.3961111&time_start=2023-02-01T00:00:00Z&time_end=2023-02-28T23:00:00Z&timeStride=&vertCoord=&accept=csv_file',
+                    'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/1hr/ua50m/latest/ua50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202302-202302.nc?var=ua50m&latitude=-23.5527472&longitude=133.3961111&time_start=2023-02-01T00:00:00Z&time_end=2023-02-28T23:59:00Z&timeStride=&vertCoord=&accept=csv_file',
                     'demo_AUS-11_1hr_ua50m_20230201_20230228.csv',
                 ),
                 (
-                    'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/1hr/ua50m/latest/ua50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202303-202303.nc?var=ua50m&latitude=-23.5527472&longitude=133.3961111&time_start=2023-03-01T00:00:00Z&time_end=2023-03-31T23:00:00Z&timeStride=&vertCoord=&accept=csv_file',
+                    'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/1hr/ua50m/latest/ua50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202303-202303.nc?var=ua50m&latitude=-23.5527472&longitude=133.3961111&time_start=2023-03-01T00:00:00Z&time_end=2023-03-31T23:59:00Z&timeStride=&vertCoord=&accept=csv_file',
                     'demo_AUS-11_1hr_ua50m_20230301_20230331.csv',
                 ),
                 (
-                    'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/1hr/va50m/latest/va50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202301-202301.nc?var=va50m&latitude=-23.5527472&longitude=133.3961111&time_start=2023-01-01T00:00:00Z&time_end=2023-01-31T23:00:00Z&timeStride=&vertCoord=&accept=csv_file',
+                    'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/1hr/va50m/latest/va50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202301-202301.nc?var=va50m&latitude=-23.5527472&longitude=133.3961111&time_start=2023-01-01T00:00:00Z&time_end=2023-01-31T23:59:00Z&timeStride=&vertCoord=&accept=csv_file',
                     'demo_AUS-11_1hr_va50m_20230101_20230131.csv',
                 ),
                 (
-                    'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/1hr/va50m/latest/va50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202302-202302.nc?var=va50m&latitude=-23.5527472&longitude=133.3961111&time_start=2023-02-01T00:00:00Z&time_end=2023-02-28T23:00:00Z&timeStride=&vertCoord=&accept=csv_file',
+                    'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/1hr/va50m/latest/va50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202302-202302.nc?var=va50m&latitude=-23.5527472&longitude=133.3961111&time_start=2023-02-01T00:00:00Z&time_end=2023-02-28T23:59:00Z&timeStride=&vertCoord=&accept=csv_file',
                     'demo_AUS-11_1hr_va50m_20230201_20230228.csv',
                 ),
                 (
-                    'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/1hr/va50m/latest/va50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202303-202303.nc?var=va50m&latitude=-23.5527472&longitude=133.3961111&time_start=2023-03-01T00:00:00Z&time_end=2023-03-31T23:00:00Z&timeStride=&vertCoord=&accept=csv_file',
+                    'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/1hr/va50m/latest/va50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202303-202303.nc?var=va50m&latitude=-23.5527472&longitude=133.3961111&time_start=2023-03-01T00:00:00Z&time_end=2023-03-31T23:59:00Z&timeStride=&vertCoord=&accept=csv_file',
                     'demo_AUS-11_1hr_va50m_20230301_20230331.csv',
                 ),
                 (
-                    'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/1hr/ta50m/latest/ta50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202301-202301.nc?var=ta50m&latitude=-23.5527472&longitude=133.3961111&time_start=2023-01-01T00:00:00Z&time_end=2023-01-31T23:00:00Z&timeStride=&vertCoord=&accept=csv_file',
+                    'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/1hr/ta50m/latest/ta50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202301-202301.nc?var=ta50m&latitude=-23.5527472&longitude=133.3961111&time_start=2023-01-01T00:00:00Z&time_end=2023-01-31T23:59:00Z&timeStride=&vertCoord=&accept=csv_file',
                     'demo_AUS-11_1hr_ta50m_20230101_20230131.csv',
                 ),
                 (
-                    'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/1hr/ta50m/latest/ta50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202302-202302.nc?var=ta50m&latitude=-23.5527472&longitude=133.3961111&time_start=2023-02-01T00:00:00Z&time_end=2023-02-28T23:00:00Z&timeStride=&vertCoord=&accept=csv_file',
+                    'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/1hr/ta50m/latest/ta50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202302-202302.nc?var=ta50m&latitude=-23.5527472&longitude=133.3961111&time_start=2023-02-01T00:00:00Z&time_end=2023-02-28T23:59:00Z&timeStride=&vertCoord=&accept=csv_file',
                     'demo_AUS-11_1hr_ta50m_20230201_20230228.csv',
                 ),
                 (
-                    'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/1hr/ta50m/latest/ta50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202303-202303.nc?var=ta50m&latitude=-23.5527472&longitude=133.3961111&time_start=2023-03-01T00:00:00Z&time_end=2023-03-31T23:00:00Z&timeStride=&vertCoord=&accept=csv_file',
+                    'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUS-11/BOM/ERA5/historical/hres/BARRA-R2/v1/1hr/ta50m/latest/ta50m_AUS-11_ERA5_historical_hres_BOM_BARRA-R2_v1_1hr_202303-202303.nc?var=ta50m&latitude=-23.5527472&longitude=133.3961111&time_start=2023-03-01T00:00:00Z&time_end=2023-03-31T23:59:00Z&timeStride=&vertCoord=&accept=csv_file',
                     'demo_AUS-11_1hr_ta50m_20230301_20230331.csv',
                 ),
                 (
@@ -278,6 +278,30 @@ def test_point_data_urlfilenames_unsupported_fileout_type() -> None:
         )
 
 
+@pytest.mark.parametrize(('domain', 'freq', 'var'), [('AUS-11', '1hr', 'pr'), ('AUST-04', '20min', 'wsgsmax')])
+def test_point_data_urlfilenames_asks_for_the_last_value_of_a_month(domain: str, freq: str, var: str) -> None:
+    """A mean is stamped mid-step, after the month's last whole step, so the request runs to the last minute."""
+    urlfilenames = barra2_dl.download.point_data_urlfilenames(
+        BARRA2_URL, [var], -23.5, 133.4, '2023-02-01', '2023-02-28', 'demo', domain=domain, freq=freq
+    )
+
+    assert 'time_start=2023-02-01T00:00:00Z&time_end=2023-02-28T23:59:00Z' in urlfilenames[0][0]
+
+
+@live_network
+@pytest.mark.parametrize('var', ['ua50m', 'pr'])
+def test_a_month_holds_every_hour_live(var: str, tmp_path: Path) -> None:
+    """The server returns all 672 hours of February for a variable stamped on the hour and one stamped at :30."""
+    urlfilenames = barra2_dl.download.point_data_urlfilenames(
+        BARRA2_URL, [var], -23.5, 133.4, '2023-02-01', '2023-02-28', 'demo'
+    )
+
+    results = barra2_dl.download.download_serial(urlfilenames[:1], tmp_path)
+
+    assert results[0].status == 'downloaded'
+    assert len(pd.read_csv(tmp_path / results[0].filename)) == 672
+
+
 def test_point_data_urlfilenames_leap_february() -> None:
     """February in a leap year runs to the 29th."""
     urlfilenames = barra2_dl.download.point_data_urlfilenames(
@@ -288,7 +312,7 @@ def test_point_data_urlfilenames_leap_february() -> None:
         'demo_AUS-11_1hr_ua50m_20240201_20240229.csv',
         'demo_AUS-11_fx_orog.csv',
     ]
-    assert 'time_end=2024-02-29T23:00:00Z' in urlfilenames[0][0]
+    assert 'time_end=2024-02-29T23:59:00Z' in urlfilenames[0][0]
 
 
 def test_point_data_urlfilenames_no_variables() -> None:
@@ -319,7 +343,7 @@ def test_point_data_urlfilenames_aust04_20min() -> None:
 
     assert urlfilenames == [
         (
-            'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUST-04/BOM/ERA5/historical/hres/BARRA-C2/v1/20min/ua50m/latest/ua50m_AUST-04_ERA5_historical_hres_BOM_BARRA-C2_v1_20min_202001-202001.nc?var=ua50m&latitude=-33.88&longitude=151.18&time_start=2020-01-01T00:00:00Z&time_end=2020-01-31T23:40:00Z&timeStride=&vertCoord=&accept=csv_file',
+            'https://thredds.nci.org.au/thredds/ncss/grid/ob53/output/reanalysis/AUST-04/BOM/ERA5/historical/hres/BARRA-C2/v1/20min/ua50m/latest/ua50m_AUST-04_ERA5_historical_hres_BOM_BARRA-C2_v1_20min_202001-202001.nc?var=ua50m&latitude=-33.88&longitude=151.18&time_start=2020-01-01T00:00:00Z&time_end=2020-01-31T23:59:00Z&timeStride=&vertCoord=&accept=csv_file',
             'site_AUST-04_20min_ua50m_20200101_20200131.csv',
         ),
         (
@@ -592,7 +616,7 @@ def test_point_data_urlfilenames_average4_requests_a_box_around_the_site() -> No
     assert 'north=-23.44&south=-23.66&east=133.51&west=133.29&horizStride=1' in url
     assert 'latitude=' not in url
     assert url.endswith('accept=netcdf4')
-    assert 'time_start=2023-01-01T00:00:00Z&time_end=2023-01-31T23:00:00Z' in url
+    assert 'time_start=2023-01-01T00:00:00Z&time_end=2023-01-31T23:59:00Z' in url
 
 
 def test_point_data_urlfilenames_average4_box_follows_the_domain_grid_spacing() -> None:
@@ -742,7 +766,7 @@ def test_area_data_urlfilenames_resolves_aliases_and_domain_and_freq() -> None:
 
     assert '_20min_area_' in name
     assert '/uas/' in url
-    assert 'time_end=2020-01-31T23:40:00Z' in url
+    assert 'time_end=2020-01-31T23:59:00Z' in url
 
 
 def test_area_data_urlfilenames_cannot_be_csv() -> None:
@@ -821,7 +845,7 @@ def test_nodes_data_urlfilenames_uses_the_domain_spacing() -> None:
     )
 
     assert '_20min_nodes_n-23.5300_s-23.5500_e133.3700_w133.3500_uas_' in name
-    assert 'time_end=2020-01-31T23:40:00Z' in url
+    assert 'time_end=2020-01-31T23:59:00Z' in url
 
 
 def test_nodes_data_urlfilenames_needs_a_node() -> None:

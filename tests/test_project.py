@@ -1136,6 +1136,55 @@ def test_run_site_name_may_hold_a_word_used_in_cached_filenames(
     assert (result.status, result.error) == ('ok', None)
 
 
+@pytest.mark.parametrize(
+    ('site', 'overrides'),
+    [
+        (Site('mast', POINT), {}),
+        (Site('mast', POINT), {'format': 'netcdf'}),
+        (Site('mast', POINT), {'download': 'csv'}),
+        (Site('mast', POINT), {'node_selection': 'average4', 'format': 'netcdf'}),
+        (Site('mast', POINT, nodes=NODES), {'format': 'netcdf'}),
+        (Site('mast', bbox=BOX), {'format': 'netcdf'}),
+    ],
+    ids=['nearest', 'netcdf', 'csv download', 'average4', 'nodes', 'area'],
+)
+def test_run_site_output_covers_the_dates_asked_for(
+    site: Site, overrides: dict[str, Any], server: _Server, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Whole months are downloaded, but the output holds start to end only, and its name says so."""
+    monkeypatch.setattr(barra2_dl.project, 'preset_variables', lambda *_args: [*FIXTURE_VARS, 'pr'])
+    settings = _settings(tmp_path, start=date(2023, 1, 2), end=date(2023, 1, 2), **overrides)
+
+    data = fetch_site(site, settings)
+    result = run_site(site, settings)
+
+    assert data.dataset is not None
+    times, mean_times = (data.dataset.get_index(name) for name in ('time', 'time_mean'))
+    assert (len(times), str(times[0]), str(times[-1])) == (24, '2023-01-02 00:00:00', '2023-01-02 23:00:00')
+    assert (len(mean_times), str(mean_times[0]), str(mean_times[-1])) == (
+        24,
+        '2023-01-02 00:30:00',
+        '2023-01-02 23:30:00',
+    )
+    assert all('_20230102_20230102.' in path.name for path in result.outputs)
+    if result.outputs[0].suffix == '.csv':
+        frame, _ = read_csv(result.outputs[0])
+        assert set(frame['time'].str[:10]) == {'2023-01-02'}
+        assert len(frame) == 48
+
+
+@pytest.mark.parametrize('download', ['netcdf4', 'csv'])
+def test_run_site_no_data_within_the_dates_fails_the_site(download: str, server: _Server, tmp_path: Path) -> None:
+    """A month that holds nothing between start and end fails with the dates, not an empty output."""
+    settings = _settings(tmp_path, start=date(2023, 1, 20), end=date(2023, 1, 25), download=download)
+
+    result = run_site(Site('mast', POINT), settings)
+
+    assert result.status == 'failed'
+    assert 'no data from 2023-01-20 to 2023-01-25' in str(result.error)
+    assert result.outputs == []
+
+
 def test_run_site_missing_month_is_a_partial_result(server: _Server, tmp_path: Path) -> None:
     """A file that fails still lets the site merge what there is; the gap is listed in missing."""
     server.fail = ('var=tas',)
